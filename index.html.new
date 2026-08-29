@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conveyor — Cloud Deployment, Automated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --graphite:#14171A;
+    --panel:#1D2226;
+    --panel-line:#2B3238;
+    --paper:#ECEAE4;
+    --steel:#7C8A96;
+    --signal:#FF6A1A;
+    --live:#4FD1C5;
+    --danger:#E5484D;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--graphite);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--signal); color:var(--graphite);}
+
+  .display{font-family:'Big Shoulders Display', sans-serif; font-weight:800; text-transform:uppercase; letter-spacing:0.01em; line-height:0.92;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  a{color:inherit;}
+
+  .wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+
+  /* NAV */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(20,23,26,0.88);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--panel-line);
+  }
+  nav{display:flex; align-items:center; justify-content:space-between; padding:18px 0;}
+  .logo{display:flex; align-items:center; gap:10px; font-family:'Big Shoulders Display'; font-weight:800; font-size:22px; letter-spacing:0.02em; text-transform:uppercase;}
+  .logo-mark{width:16px; height:16px; background:var(--signal); border-radius:2px; flex:none;}
+  .navlinks{display:flex; gap:32px; font-size:14px; color:var(--steel);}
+  .navlinks a{text-decoration:none; transition:color .15s;}
+  .navlinks a:hover{color:var(--paper);}
+  .nav-cta{
+    font-size:13px; font-weight:600; padding:9px 16px; border:1px solid var(--steel);
+    border-radius:3px; text-decoration:none; color:var(--paper); white-space:nowrap;
+    transition:border-color .15s, background .15s;
+  }
+  .nav-cta:hover{border-color:var(--signal); background:rgba(255,106,26,0.08);}
+
+  /* HERO */
+  .hero{padding:88px 0 56px;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono'; font-size:12px; color:var(--live);
+    border:1px solid rgba(79,209,197,0.35); background:rgba(79,209,197,0.06);
+    padding:6px 12px; border-radius:20px; margin-bottom:28px;
+  }
+  .eyebrow-dot{width:6px; height:6px; border-radius:50%; background:var(--live); box-shadow:0 0 8px var(--live);}
+  h1.display{font-size:clamp(48px, 7.4vw, 92px); margin:0 0 22px; max-width:920px;}
+  h1.display .accent{color:var(--signal);}
+  .sub{font-size:19px; line-height:1.55; color:var(--steel); max-width:560px; margin:0 0 36px;}
+  .hero-actions{display:flex; gap:14px; flex-wrap:wrap; align-items:center;}
+  .btn{
+    font-family:'IBM Plex Mono'; font-size:14px; font-weight:500;
+    padding:14px 24px; border-radius:3px; cursor:pointer; border:none;
+    text-decoration:none; display:inline-flex; align-items:center; gap:10px;
+    transition:transform .12s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--signal); color:#1A1000; font-weight:600;}
+  .btn-primary:hover{box-shadow:0 0 0 3px rgba(255,106,26,0.25);}
+  .btn-ghost{border:1px solid var(--panel-line); color:var(--paper); background:transparent;}
+  .btn-ghost:hover{border-color:var(--steel);}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+
+  /* PIPELINE / SIGNATURE ELEMENT */
+  .pipeline-section{padding:20px 0 90px;}
+  .panel{
+    background:var(--panel); border:1px solid var(--panel-line); border-radius:10px;
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 22px; border-bottom:1px solid var(--panel-line);
+  }
+  .panel-title{font-family:'IBM Plex Mono'; font-size:13px; color:var(--steel); letter-spacing:0.03em;}
+  .status-chip{
+    font-family:'IBM Plex Mono'; font-size:12px; padding:5px 10px; border-radius:20px;
+    display:inline-flex; align-items:center; gap:6px;
+    border:1px solid var(--panel-line); color:var(--steel);
+  }
+  .status-chip .d{width:6px; height:6px; border-radius:50%; background:var(--steel);}
+  .status-chip.running{color:var(--signal); border-color:rgba(255,106,26,0.4);}
+  .status-chip.running .d{background:var(--signal); box-shadow:0 0 8px var(--signal); animation:pulse 1s infinite;}
+  .status-chip.live{color:var(--live); border-color:rgba(79,209,197,0.4);}
+  .status-chip.live .d{background:var(--live); box-shadow:0 0 8px var(--live);}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+  .belt-area{padding:40px 22px 8px; position:relative;}
+  .stations{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:0; position:relative;
+  }
+  .belt-track{
+    position:absolute; left:6%; right:6%; top:38px; height:3px; background:var(--panel-line); z-index:0;
+  }
+  .belt-track-fill{
+    position:absolute; left:0; top:0; height:100%; width:0%;
+    background:linear-gradient(90deg, var(--signal), var(--live));
+    transition:width 0.6s linear;
+  }
+  .station{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 6px;}
+  .node{
+    width:76px; height:76px; border-radius:50%; background:var(--graphite); border:2px solid var(--panel-line);
+    display:flex; align-items:center; justify-content:center; margin-bottom:16px;
+    transition:border-color .3s, box-shadow .3s, background .3s;
+    font-size:26px;
+  }
+  .node.active{border-color:var(--signal); box-shadow:0 0 0 6px rgba(255,106,26,0.12); background:#241a10;}
+  .node.done{border-color:var(--live); box-shadow:0 0 0 6px rgba(79,209,197,0.1); background:#12211f;}
+  .node.fail{border-color:var(--danger); box-shadow:0 0 0 6px rgba(229,72,77,0.12); background:#2a1414;}
+  .station-name{font-family:'IBM Plex Mono'; font-size:13px; font-weight:500; margin-bottom:4px;}
+  .station-sub{font-family:'IBM Plex Mono'; font-size:11px; color:var(--steel);}
+  .station-sub.active-text{color:var(--signal);}
+  .station-sub.done-text{color:var(--live);}
+
+  .package{
+    position:absolute; top:22px; width:16px; height:16px; background:var(--paper); border-radius:3px;
+    transform:rotate(45deg); z-index:2; opacity:0; transition:left 0.6s linear, opacity .2s;
+    box-shadow:0 0 10px rgba(236,234,228,0.6);
+  }
+
+  .console{
+    border-top:1px solid var(--panel-line); background:#101315; padding:18px 22px;
+    font-family:'IBM Plex Mono'; font-size:12.5px; line-height:1.9; height:168px; overflow-y:auto;
+  }
+  .console .ln{color:var(--steel); opacity:0; animation:fadeIn .25s forwards;}
+  .console .ln .tag{color:var(--live); margin-right:8px;}
+  .console .ln.warn .tag{color:var(--signal);}
+  .console .ln.err .tag{color:var(--danger);}
+  @keyframes fadeIn{to{opacity:1;}}
+  .console .cursor{display:inline-block; width:7px; height:13px; background:var(--paper); vertical-align:middle; animation:blink 1s step-end infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .panel-foot{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:16px 22px; border-top:1px solid var(--panel-line);
+  }
+  .env-select{display:flex; gap:8px; font-family:'IBM Plex Mono'; font-size:12px;}
+  .env-pill{
+    padding:6px 12px; border:1px solid var(--panel-line); border-radius:20px; color:var(--steel); cursor:pointer;
+    background:transparent; transition:all .15s;
+  }
+  .env-pill.selected{border-color:var(--paper); color:var(--paper);}
+
+  /* FEATURES */
+  .section{padding:90px 0;}
+  .section-head{max-width:640px; margin-bottom:52px;}
+  .section-label{font-family:'IBM Plex Mono'; font-size:12px; color:var(--signal); letter-spacing:0.08em; margin-bottom:14px; text-transform:uppercase;}
+  .section-title{font-size:clamp(32px,4vw,44px); margin:0 0 14px;}
+  .section-desc{color:var(--steel); font-size:16px; line-height:1.6; max-width:520px;}
+
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--panel-line); border:1px solid var(--panel-line); border-radius:10px; overflow:hidden;}
+  .card{background:var(--panel); padding:30px 26px;}
+  .card-icon{width:38px; height:38px; margin-bottom:22px; color:var(--signal);}
+  .card h3{font-family:'IBM Plex Mono'; font-size:15px; font-weight:500; margin:0 0 10px;}
+  .card p{color:var(--steel); font-size:13.5px; line-height:1.6; margin:0;}
+
+  /* STATIONS ROW (how it works) */
+  .flowrow{display:flex; align-items:stretch; gap:0; border:1px solid var(--panel-line); border-radius:10px; overflow:hidden;}
+  .flowstep{flex:1; background:var(--panel); padding:28px 26px; position:relative;}
+  .flowstep:not(:last-child){border-right:1px solid var(--panel-line);}
+  .flowstep:not(:last-child)::after{
+    content:"→"; position:absolute; right:-13px; top:50%; transform:translateY(-50%);
+    width:26px; height:26px; background:var(--graphite); border:1px solid var(--panel-line); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--steel); z-index:2;
+  }
+  .flowstep .num{font-family:'IBM Plex Mono'; font-size:12px; color:var(--steel); margin-bottom:14px;}
+  .flowstep h4{font-size:20px; margin:0 0 10px; font-family:'Big Shoulders Display'; font-weight:700; text-transform:uppercase;}
+  .flowstep p{color:var(--steel); font-size:13.5px; line-height:1.6; margin:0;}
+
+  /* CTA */
+  .cta-band{
+    text-align:center; padding:100px 0; border-top:1px solid var(--panel-line);
+  }
+  .cta-band h2{font-size:clamp(34px,5vw,58px); margin:0 0 20px;}
+  .cta-band p{color:var(--steel); margin:0 0 34px;}
+
+  footer{border-top:1px solid var(--panel-line); padding:36px 0; color:var(--steel); font-size:13px;}
+  footer .wrap{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;}
+
+  @media (max-width:900px){
+    .grid4{grid-template-columns:1fr 1fr;}
+    .flowrow{flex-direction:column;}
+    .flowstep:not(:last-child)::after{content:"↓"; right:50%; top:auto; bottom:-13px; transform:translateX(50%);}
+    .stations{grid-template-columns:repeat(4,1fr);}
+    .node{width:56px; height:56px; font-size:20px;}
+    .belt-track{top:28px;}
+  }
+  @media (max-width:640px){
+    .grid4{grid-template-columns:1fr;}
+    .navlinks{display:none;}
+    .station-name{font-size:11px;}
+    .station-sub{font-size:9px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="logo"><span class="logo-mark"></span>Conveyor</div>
+      <div class="navlinks">
+        <a href="#pipeline">Live demo</a>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+      </div>
+      <a href="#pipeline" class="nav-cta">Run a deployment</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>ALL SYSTEMS OPERATIONAL</div>
+    <h1 class="display">Push code.<br>Conveyor <span class="accent">ships</span> it.</h1>
+    <p class="sub">Conveyor moves every commit through build, test, and deploy on its own — across any cloud — and pulls it back the moment something breaks. You write the code. It runs the line.</p>
+    <div class="hero-actions">
+      <a href="#pipeline" class="btn btn-primary">Run a deployment ↓</a>
+      <a href="#how" class="btn btn-ghost">See how it works</a>
+    </div>
+  </div>
+</section>
+
+<section class="pipeline-section" id="pipeline">
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">PIPELINE / checkout-service / main</div>
+        <div class="status-chip" id="statusChip"><span class="d"></span><span id="statusText">Idle</span></div>
+      </div>
+
+      <div class="belt-area">
+        <div class="stations">
+          <div class="belt-track"><div class="belt-track-fill" id="beltFill"></div></div>
+          <div class="package" id="package"></div>
+
+          <div class="station" data-i="0">
+            <div class="node" id="node0">⎇</div>
+            <div class="station-name">Build</div>
+            <div class="station-sub" id="sub0">Compile &amp; package</div>
+          </div>
+          <div class="station" data-i="1">
+            <div class="node" id="node1">✓</div>
+            <div class="station-name">Test</div>
+            <div class="station-sub" id="sub1">412 checks queued</div>
+          </div>
+          <div class="station" data-i="2">
+            <div class="node" id="node2">☁</div>
+            <div class="station-name">Deploy</div>
+            <div class="station-sub" id="sub2">Rolling update</div>
+          </div>
+          <div class="station" data-i="3">
+            <div class="node" id="node3">●</div>
+            <div class="station-name">Live</div>
+            <div class="station-sub" id="sub3">Awaiting traffic</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="console" id="console">
+        <div class="ln" style="opacity:1"><span class="tag">$</span>waiting for deployment trigger<span class="cursor"></span></div>
+      </div>
+
+      <div class="panel-foot">
+        <div class="env-select">
+          <span style="color:var(--steel); margin-right:2px;">Target:</span>
+          <button class="env-pill selected" data-env="Staging">Staging</button>
+          <button class="env-pill" data-env="Production">Production</button>
+        </div>
+        <button class="btn btn-primary" id="runBtn">Run a deployment</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">Built for the whole line</div>
+      <h2 class="section-title display" style="text-transform:none; font-family:'Big Shoulders Display'; text-transform:uppercase;">What runs while you don't watch</h2>
+      <p class="section-desc">Four guarantees that hold on every run, on every cloud, whether it's 2pm or 2am.</p>
+    </div>
+    <div class="grid4">
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+        </div>
+        <h3>Zero-downtime rollout</h3>
+        <p>New instances come up beside the old ones. Traffic only moves across once every health check passes.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 20v-5h5"/></svg>
+        </div>
+        <h3>Automatic rollback</h3>
+        <p>Conveyor watches error rate and latency after every release. If they slip, it reverts before anyone gets paged.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="7" rx="1"/><rect x="14" y="15" width="7" height="7" rx="1"/></svg>
+        </div>
+        <h3>Any cloud, one pipeline</h3>
+        <p>AWS, GCP, and Azure targets sit behind the same definition file. Move workloads without rewriting the pipeline.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v6M12 3l4 4M12 3L8 7"/><rect x="4" y="12" width="16" height="8" rx="1.5"/></svg>
+        </div>
+        <h3>Gated approvals</h3>
+        <p>Require a named reviewer before anything reaches production, without slowing down staging at all.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">Start to finish</div>
+      <h2 class="section-title" style="font-family:'Big Shoulders Display'; text-transform:uppercase;">From commit to production, unattended</h2>
+      <p class="section-desc">One YAML file describes the line. Every push runs it the same way.</p>
+    </div>
+    <div class="flowrow">
+      <div class="flowstep">
+        <div class="num">01</div>
+        <h4>Define</h4>
+        <p>Describe your build steps, test suite, and target environments in one <code>conveyor.yml</code> file, checked in alongside your code.</p>
+      </div>
+      <div class="flowstep">
+        <div class="num">02</div>
+        <h4>Trigger</h4>
+        <p>Every push to a watched branch starts a run automatically. No dashboards to click through, no manual kickoff.</p>
+      </div>
+      <div class="flowstep">
+        <div class="num">03</div>
+        <h4>Verify</h4>
+        <p>Tests, security scans, and staging checks run in parallel. A failing check stops the line before it reaches customers.</p>
+      </div>
+      <div class="flowstep">
+        <div class="num">04</div>
+        <h4>Release</h4>
+        <p>Traffic shifts gradually to the new version, with rollback armed automatically for the first 15 minutes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="wrap">
+    <h2 class="display">Stop babysitting deploys.</h2>
+    <p>Point Conveyor at a repo and watch the first run above.</p>
+    <a href="#pipeline" class="btn btn-primary">Run a deployment</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="logo" style="font-size:16px;"><span class="logo-mark" style="width:10px;height:10px;"></span>Conveyor</div>
+    <div>Demo interface — no real infrastructure is created or modified.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const runBtn = document.getElementById('runBtn');
+  const beltFill = document.getElementById('beltFill');
+  const pkg = document.getElementById('package');
+  const consoleEl = document.getElementById('console');
+  const statusChip = document.getElementById('statusChip');
+  const statusText = document.getElementById('statusText');
+  const envPills = document.querySelectorAll('.env-pill');
+  let selectedEnv = 'Staging';
+  let running = false;
+
+  envPills.forEach(p => p.addEventListener('click', () => {
+    if(running) return;
+    envPills.forEach(x => x.classList.remove('selected'));
+    p.classList.add('selected');
+    selectedEnv = p.dataset.env;
+  }));
+
+  const nodes = [0,1,2,3].map(i => document.getElementById('node'+i));
+  const subs = [0,1,2,3].map(i => document.getElementById('sub'+i));
+  const subDefaults = ['Compile & package','412 checks queued','Rolling update','Awaiting traffic'];
+
+  const stationPositions = [7, 36.3, 65.6, 93]; // percent, aligned to 4-col centers roughly
+
+  function log(text, cls){
+    const ln = document.createElement('div');
+    ln.className = 'ln' + (cls ? ' '+cls : '');
+    ln.innerHTML = '<span class="tag">›</span>' + text;
+    const cursor = consoleEl.querySelector('.cursor');
+    if(cursor) cursor.parentElement.remove();
+    consoleEl.appendChild(ln);
+    const c = document.createElement('span');
+    c.className='cursor';
+    ln.appendChild(c);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  function resetVisual(){
+    nodes.forEach(n => n.classList.remove('active','done','fail'));
+    subs.forEach((s,i) => { s.textContent = subDefaults[i]; s.className='station-sub'; });
+    beltFill.style.width = '0%';
+    pkg.style.opacity = '0';
+    pkg.style.left = stationPositions[0]+'%';
+  }
+
+  function setChip(mode, text){
+    statusChip.className = 'status-chip' + (mode ? ' '+mode : '');
+    statusText.textContent = text;
+  }
+
+  async function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  async function runPipeline(){
+    if(running) return;
+    running = true;
+    r
